@@ -1,0 +1,29 @@
+venv/
+__pycache__/
+*.pyc
+
+# data and results (employee footage: never commit)
+videos/
+outputs/
+*.mp4
+*.csv
+
+# model weights (download / export, see README)
+models/
+*.pt
+*.onnx
+*_openvino_model/
+
+# secrets
+.env
+.env.*
+
+# tool / editor / OS leftovers
+runs/
+.pytest_cache/
+*.log
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+.DS_Store

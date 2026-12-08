@@ -1,0 +1,14 @@
+# BoT-SORT WITHOUT Re-ID, for exported (OpenVINO) detectors: Re-ID "auto" cannot read their features and falls back
+# to a separate classifier (yolo26n-cls, auto-downloaded) that costs ~4x the detector on CPU. More ID switches.
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+track_buffer: 150 # keep lost tracks ~5 s @30fps (occlusion / people crossing) instead of 1 s
+match_thresh: 0.8
+fuse_score: True
+gmc_method: none # camera is static, no camera-motion compensation needed
+proximity_thresh: 0.5
+appearance_thresh: 0.8
+with_reid: False
+model: auto # use features from the YOLO model itself, no separate Re-ID model

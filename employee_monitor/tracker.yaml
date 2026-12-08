@@ -1,0 +1,13 @@
+# BoT-SORT + Re-ID for fixed CCTV cameras (based on the default botsort.yaml of ultralytics 8.4)
+tracker_type: botsort
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+track_buffer: 150 # keep lost tracks ~5 s @30fps (occlusion / people crossing) instead of 1 s
+match_thresh: 0.8
+fuse_score: True
+gmc_method: none # camera is static, no camera-motion compensation needed
+proximity_thresh: 0.5
+appearance_thresh: 0.8
+with_reid: True # re-link IDs using appearance features
+model: auto # use features from the YOLO model itself, no separate Re-ID model

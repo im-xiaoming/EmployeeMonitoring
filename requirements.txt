@@ -1,0 +1,11 @@
+# Python 3.11. Install rtmlib separately WITHOUT deps (it would pull opencv-contrib-python, which clashes with
+# opencv-python):  pip install --no-deps rtmlib==0.0.16
+ultralytics==8.4.230
+opencv-python==5.1.0.95
+numpy==2.4.6
+PyYAML==6.0.4
+torch==2.11.0          # CPU build is enough; for a GPU use the cu128 build from download.pytorch.org
+torchvision==0.26.0
+openvino==2026.5.0
+onnxruntime==1.32.0    # used by rtmlib
+nncf==3.5.0            # only for tools/export_openvino.py (INT8)
