@@ -5,7 +5,7 @@ from dataclasses import fields
 from pathlib import Path
 
 from .config import Config
-from .pipeline import run
+from .video import run
 
 
 def main():

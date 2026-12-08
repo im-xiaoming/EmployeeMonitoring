@@ -1,5 +1,4 @@
 """Sitting vs standing from RTMPose body keypoints (17 COCO points). Face points are not used; works from behind."""
-import cv2
 import numpy as np
 
 L_SH, R_SH, L_HIP, R_HIP, L_KNEE, R_KNEE = 5, 6, 11, 12, 13, 14
@@ -49,21 +48,3 @@ def rtm_keypoints(rtm, frame, boxes):
         return []  # rtmlib treats an empty box list as "use the whole image"
     kps, conf = rtm(frame, bboxes=boxes.tolist())
     return list(zip(kps, conf))
-
-
-# COCO-17 skeleton: face, arms, torso, legs
-SKELETON = [(0, 1), (0, 2), (1, 3), (2, 4), (5, 6), (5, 7), (7, 9), (6, 8), (8, 10), (5, 11), (6, 12), (11, 12),
-            (11, 13), (13, 15), (12, 14), (14, 16)]
-TORSO = (L_SH, R_SH, L_HIP, R_HIP)
-
-
-def draw_pose(img, kps, conf, kp_conf):
-    """Lines between keypoints above kp_conf; the 4 torso points used for sit/stand are drawn larger, in yellow."""
-    ok = conf >= kp_conf
-    pts = kps.astype(int)
-    for a, b in SKELETON:
-        if ok[a] and ok[b]:
-            cv2.line(img, tuple(pts[a]), tuple(pts[b]), (255, 200, 0), 2)
-    for k in np.flatnonzero(ok):
-        torso = k in TORSO
-        cv2.circle(img, tuple(pts[k]), 4 if torso else 3, (0, 255, 255) if torso else (255, 255, 255), -1)

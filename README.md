@@ -56,7 +56,7 @@ Writes `outputs/pipeline/out_<name>.mp4` (boxes, states, skeletons) and `outputs
 ```powershell
 copy cameras.example.yaml cameras.yaml      # then put the real RTSP URLs in cameras.yaml (git-ignored)
 $env:MONITOR_API_KEY = "<a long random string>"
-venv\Scripts\uvicorn employee_monitor.service:app --host 127.0.0.1 --port 8000
+venv\Scripts\uvicorn employee_monitor.service.api:app --host 127.0.0.1 --port 8000
 ```
 
 Until the CCTV is connected, the `demo` camera plays `videos/worktime.mp4` in real time, looped; the RTSP
@@ -78,7 +78,9 @@ about 2–3 cameras at 5 analysed frames/s.
 
 | Path | |
 |---|---|
-| `employee_monitor/` | the library: `config` (all parameters), `pipeline` (`Monitor` per frame, `run()` per file), `service` (FastAPI), `posture`, `desk`, `state`, tracker yaml |
+| `employee_monitor/` | `config` (all parameters), `__main__` (CLI), `video` (`run()`: file -> annotated video + CSV) |
+| `employee_monitor/vision/` | image-processing logic: `monitor` (`Monitor` per frame), `posture`, `desk`, `state`, `draw`, tracker yaml |
+| `employee_monitor/service/` | FastAPI live service: `camera`, `cameras`, `auth`, `api` |
 | `cameras.example.yaml` | camera list template for the service |
 | `tools/tune.py` | replay a metrics CSV with other thresholds against labels, no model re-run |
 | `tools/export_openvino.py` | INT8 export of the detector |

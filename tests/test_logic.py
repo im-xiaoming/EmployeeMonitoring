@@ -2,9 +2,9 @@
 import numpy as np
 
 from employee_monitor.config import Config
-from employee_monitor.desk import near_any
-from employee_monitor.posture import hip_angle, stand_vote
-from employee_monitor.state import Track, not_working_vote
+from employee_monitor.vision.desk import near_any
+from employee_monitor.vision.posture import hip_angle, stand_vote
+from employee_monitor.vision.state import Track, not_working_vote
 
 CFG = Config(stand_ratio=2.5, hold_sec=1.0, desk=True, desk_max_speed=0.2)
 
@@ -77,7 +77,7 @@ def test_track_hysteresis():
 def test_load_cameras():
     import tempfile
     from pathlib import Path
-    from employee_monitor.service import load_cameras
+    from employee_monitor.service.cameras import load_cameras
     d = Path(tempfile.mkdtemp())
     (d / "ok.yaml").write_text("cameras:\n  - id: a\n    source: rtsp://x/1\n    posture: false\n")
     cams = load_cameras(d / "ok.yaml")

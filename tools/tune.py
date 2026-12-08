@@ -15,8 +15,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from employee_monitor.config import Config  # noqa: E402
-from employee_monitor.posture import stand_vote  # noqa: E402
-from employee_monitor.state import Track, not_working_vote  # noqa: E402
+from employee_monitor.vision.posture import stand_vote  # noqa: E402
+from employee_monitor.vision.state import Track, not_working_vote  # noqa: E402
 
 
 def vendor_labels(video, rows):
