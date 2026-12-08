@@ -68,11 +68,15 @@ placeholder shows `offline` and is retried every 5 s. A camera may override any 
 | `GET /cameras` | status of every camera (`online` / `offline` / `error`); source URLs are never returned |
 | `GET /cameras/{id}` | people in view now (id, state, box, signals) + seconds per state for every tracker ID |
 | `GET /cameras/{id}/snapshot.jpg` | latest annotated frame |
-| `GET /cameras/{id}/stream.mjpg` | annotated live view, open in a browser (`?key=...` when an API key is set) |
+| `GET /cameras/{id}/stream.mjpg` | live view at the camera's own fps with the latest analysis (`process_fps`) drawn on every frame; open in a browser (`?key=...` when an API key is set) |
 
 Every request needs header `X-API-Key` when `MONITOR_API_KEY` is set (browsers: `?key=`). Interactive docs at `/docs`.
 Each camera loads its own models. Estimate (not yet measured with several live cameras): one i5-12400F handles
 about 2–3 cameras at 5 analysed frames/s.
+
+A minimal Vietnamese demo page is served at `/` by the same service: one **Kết nối camera** button opens the
+annotated live stream (a camera picker appears when there are several cameras). When an API key is configured,
+the page asks for it on the first 401 and keeps it in the browser.
 
 ## Layout
 

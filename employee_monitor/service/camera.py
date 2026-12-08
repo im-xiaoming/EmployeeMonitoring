@@ -12,6 +12,8 @@ from ..vision import Monitor
 
 os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")  # RTSP over TCP: no smeared frames
 RECONNECT_SEC = 5      # wait before reopening a camera that failed
+TIMEOUT_MS = 5000      # give up opening / reading a stream after this long (a dead camera otherwise blocks forever)
+STALE_SEC = 5          # a stream with no new frame for this long is reported offline, whatever the grabber is doing
 GONE_SEC = 10          # a person not seen for this long leaves the "people" list (totals are kept)
 VIDEO_EXT = {".mp4", ".avi", ".mkv", ".mov"}
 
@@ -35,7 +37,10 @@ class Camera:
         self.frame, self.frame_t = None, 0.0   # newest frame from the grabber and its wall-clock time
         self.jpeg, self.people, self.totals = None, [], {}
         self.analysed_t = 0.0
+        self.overlay = None            # (people, equipment) of the latest analysed frame, drawn on every live frame
+        self.live_jpg, self.live_t = None, 0.0   # newest live frame, encoded once and shared by all viewers
         self.lock = threading.RLock()  # re-entrant: snapshot() holds it while calling info()
+        self.render_lock = threading.Lock()  # one viewer encodes a live frame, the others reuse it
         self.stop = threading.Event()
 
     def start(self):
@@ -44,9 +49,13 @@ class Camera:
 
     def info(self):
         with self.lock:
-            return dict(id=self.id, status=self.status, error=self.error,
+            age = time.time() - self.frame_t if self.frame_t else None
+            status, error = self.status, self.error
+            if not self.is_file and status == "online" and age is not None and age > STALE_SEC:
+                status, error = "offline", f"no frame from the camera for {age:.0f} s"
+            return dict(id=self.id, status=status, error=error,
                         source_type="file" if self.is_file else "stream",
-                        last_frame_age=round(time.time() - self.frame_t, 1) if self.frame_t else None,
+                        last_frame_age=round(age, 1) if age is not None else None,
                         people=len(self.people))
 
     def snapshot(self):
@@ -54,26 +63,48 @@ class Camera:
         with self.lock:
             return {**self.info(), "people_now": self.people, "totals_sec": self.totals}
 
+    def live_jpeg(self):
+        """Newest camera frame at the camera's own fps, with the latest analysis (process_fps) drawn on it.
+        Encoded only while someone watches, once per frame. Returns (jpeg bytes or None, frame time)."""
+        with self.render_lock:
+            with self.lock:
+                frame, frame_t, overlay = self.frame, self.frame_t, self.overlay
+            if frame is not None and frame_t != self.live_t:
+                img = frame if overlay is None else draw_frame(frame, *overlay, self.cfg.kp_conf, self.cfg.draw_pose)
+                ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                if ok:
+                    self.live_jpg, self.live_t = jpg.tobytes(), frame_t
+            return self.live_jpg, self.live_t
+
     def _grab(self):
         while not self.stop.is_set():
-            cap = cv2.VideoCapture(self.source)
+            if self.is_file:
+                cap = cv2.VideoCapture(self.source)
+            else:  # bounded open and read: a camera that loses power or hangs makes read() fail instead of block
+                cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG, [
+                    cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, TIMEOUT_MS, cv2.CAP_PROP_READ_TIMEOUT_MSEC, TIMEOUT_MS])
             if not cap.isOpened():
-                self.status = "offline"
+                self._offline("cannot open the stream (camera off, wrong address or password)")
+                cap.release()
                 self.stop.wait(RECONNECT_SEC)
                 continue
             fps = cap.get(cv2.CAP_PROP_FPS) or 25
             while not self.stop.is_set():
                 ok, frame = cap.read()
                 if not ok:
-                    break  # stream dropped (or file ended): reopen
+                    break  # stream dropped, timed out (or file ended): reopen
                 with self.lock:
                     self.frame, self.frame_t = frame, time.time()
                 if self.is_file:
                     time.sleep(1 / fps)  # play the file in real time
             cap.release()
             if not self.is_file:
-                self.status = "offline"
+                self._offline("the stream stopped sending frames; reconnecting")
                 self.stop.wait(RECONNECT_SEC)
+
+    def _offline(self, reason):
+        with self.lock:
+            self.status, self.error, self.overlay = "offline", reason, None
 
     def _work(self):
         try:
@@ -95,6 +126,7 @@ class Camera:
                 img = draw_frame(frame, people, mon.equipment, self.cfg.kp_conf, self.cfg.draw_pose)
             except Exception as e:  # keep the camera alive; the error shows on GET /cameras
                 self.status, self.error, self.analysed_t = "error", f"{type(e).__name__}: {e}", frame_t
+                self.overlay = None  # do not keep drawing boxes from before the error
                 self.stop.wait(1)
                 continue
             self._publish(mon, people, img, frame_t, last_seen)
@@ -109,5 +141,6 @@ class Camera:
         with self.lock:
             self.status, self.error, self.analysed_t = "online", None, frame_t
             self.jpeg = jpg.tobytes() if ok else self.jpeg
+            self.overlay = (people, mon.equipment.copy())
             self.people = [public(p) for seen, p in last_seen.values() if now - seen < GONE_SEC]
             self.totals = {tid: {k: round(v, 1) for k, v in tr.secs.items()} for tid, tr in mon.tracks.items()}

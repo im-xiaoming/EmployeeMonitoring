@@ -35,7 +35,7 @@ class Monitor:
         if cfg.posture:
             from rtmlib import RTMPose  # lazy: not needed for top-down cameras
             self.pose = RTMPose(cfg.pose_model, model_input_size=(192, 256), backend="openvino", device="cpu")
-        self.desk = DeskDetector(cfg.desk_model, cfg.desk_every, cfg.imgsz, self.dev) if cfg.desk else None
+        self.desk = DeskDetector(cfg.desk_model, cfg.desk_every, cfg.imgsz, self.dev, cfg.desk_conf) if cfg.desk else None
         self.tracks = defaultdict(Track)
         self.last_t = None
 

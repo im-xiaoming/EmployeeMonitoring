@@ -2,9 +2,11 @@
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from .auth import require_key
 from .cameras import load_cameras
@@ -60,17 +62,32 @@ def snapshot(cam_id: str):
 
 @app.get("/cameras/{cam_id}/stream.mjpg")
 def stream(cam_id: str):
-    """Annotated live view (MJPEG): open in a browser or <img src=...>."""
+    """Live view (MJPEG) at the camera's own frame rate, with the latest analysis drawn on every frame.
+    Open in a browser or <img src=...>."""
     cam = get_cam(cam_id)
 
     def frames():
-        last = None
+        last_t = None
         while not cam.stop.is_set():
-            with cam.lock:
-                jpg = cam.jpeg
-            if jpg is not None and jpg is not last:
-                last = jpg
+            jpg, t = cam.live_jpeg()
+            if jpg is not None and t != last_t:
+                last_t = t
                 yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n"
-            time.sleep(0.05)
+            time.sleep(0.01)
 
     return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+class DashboardFiles(StaticFiles):
+    """Static files that the browser revalidates on every load (a cheap 304 when unchanged), so an edited page
+    never shows stale HTML/CSS/JS."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+# Keep the dashboard on the same origin as the API so it can use the existing
+# browser key query parameter without extra CORS configuration.
+app.mount("/", DashboardFiles(directory=Path(__file__).resolve().parent / "static", html=True), name="dashboard")
