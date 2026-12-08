@@ -9,3 +9,4 @@ torchvision==0.26.0
 openvino==2026.5.0
 onnxruntime==1.32.0    # used by rtmlib
 nncf==3.5.0            # only for tools/export_openvino.py (INT8)
+huggingface_hub==2.6.0 # model download (hf CLI), see README

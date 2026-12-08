@@ -20,6 +20,7 @@ models/
 
 # tool / editor / OS leftovers
 runs/
+.cache/
 .pytest_cache/
 *.log
 .vscode/

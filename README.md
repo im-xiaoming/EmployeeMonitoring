@@ -24,10 +24,18 @@ venv\Scripts\pip install -r requirements.txt
 venv\Scripts\pip install --no-deps rtmlib==0.0.16
 ```
 
-Models (not in git):
+Models (not in git) are on Hugging Face, private repo `nguyenminh04/employee-monitor-models`
+(needs a token with read access: `venv\Scripts\hf auth login`):
+
+```powershell
+venv\Scripts\hf download nguyenminh04/employee-monitor-models --local-dir . --exclude README.md --exclude .gitattributes
+venv\Scripts\python -c "import shutil; shutil.move('rtmpose', 'models/rtmpose')"
+```
+
+Or build them yourself:
 
 - `yolo11n.pt`, `yolo11s.pt`: downloaded automatically by Ultralytics on first use
-- INT8 detector, calibrated on frames from your own cameras:
+- INT8 detector, calibrated on frames from your own cameras (best for a new site):
   `venv\Scripts\python tools\export_openvino.py videos\cam1.mp4 videos\cam2.mp4`
 - RTMPose-m: download and unzip into `models/rtmpose/`:
   https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-body7_pt-body7_420e-256x192-e48f03d0_20230504.zip
