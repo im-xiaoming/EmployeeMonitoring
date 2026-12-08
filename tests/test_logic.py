@@ -74,6 +74,22 @@ def test_track_hysteresis():
     assert states[0] == "working" and states[-1] == "not working", states
 
 
+def test_load_cameras():
+    import tempfile
+    from pathlib import Path
+    from employee_monitor.service import load_cameras
+    d = Path(tempfile.mkdtemp())
+    (d / "ok.yaml").write_text("cameras:\n  - id: a\n    source: rtsp://x/1\n    posture: false\n")
+    cams = load_cameras(d / "ok.yaml")
+    assert list(cams) == ["a"] and cams["a"].cfg.posture is False and not cams["a"].is_file
+    (d / "bad.yaml").write_text("cameras:\n  - id: a\n    source: x.mp4\n    postur: false\n")
+    try:
+        load_cameras(d / "bad.yaml")
+        assert False, "typo in a camera option must be rejected"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

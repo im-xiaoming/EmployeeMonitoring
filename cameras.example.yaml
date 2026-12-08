@@ -1,0 +1,18 @@
+# Camera list for the live service (employee_monitor/service.py).
+# Copy to cameras.yaml (git-ignored: it holds camera passwords) and edit.
+# Each camera: id, source, then any Config field to override for that camera (see employee_monitor/config.py).
+
+cameras:
+  # TODO: real CCTV. Typical RTSP URLs (use the camera's sub-stream, 720p is enough):
+  #   Hikvision: rtsp://USER:PASS@IP:554/Streaming/Channels/102
+  #   Dahua:     rtsp://USER:PASS@IP:554/cam/realmonitor?channel=1&subtype=1
+  - id: office-1
+    source: rtsp://USER:PASSWORD@CAMERA_IP:554/Streaming/Channels/102
+
+  # - id: office-topdown
+  #   source: rtsp://USER:PASSWORD@CAMERA_IP_2:554/Streaming/Channels/102
+  #   posture: false          # top-down camera: stay in place = working, moving = not working
+
+  # Placeholder until the CCTV is connected: a video file is played in real time and looped.
+  - id: demo
+    source: videos/worktime.mp4

@@ -6,17 +6,17 @@ from ultralytics import YOLO
 
 
 class DeskDetector:
-    """Detect every `every` frames and merge the last 3 detections, since monitors are often hidden by people."""
+    """Detect every `every` seconds and merge the last 3 detections, since monitors are often hidden by people."""
     CLASSES = [62, 63, 64, 66]  # tv (monitor), laptop, mouse, keyboard
 
     def __init__(self, model, every, imgsz, device=None):
         self.model, self.every, self.imgsz, self.device = YOLO(model), every, imgsz, device
         self.hist, self.boxes, self.last = deque(maxlen=3), np.zeros((0, 4)), None
 
-    def update(self, i, frame):
-        """i = frame index; frames may be skipped, so detect when >= `every` frames passed since the last run."""
-        if self.last is None or i - self.last >= self.every:
-            self.last = i
+    def update(self, t, frame):
+        """t = time in seconds (video time or wall clock); detect when >= `every` s passed since the last run."""
+        if self.last is None or t - self.last >= self.every:
+            self.last = t
             r = self.model.predict(frame, classes=self.CLASSES, imgsz=self.imgsz, conf=0.25, device=self.device,
                                    verbose=False)[0]
             self.hist.append(r.boxes.xyxy.cpu().numpy())

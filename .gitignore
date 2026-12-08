@@ -16,6 +16,7 @@ models/
 
 # secrets
 .env
+cameras.yaml
 .env.*
 
 # tool / editor / OS leftovers

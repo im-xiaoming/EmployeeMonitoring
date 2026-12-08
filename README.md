@@ -51,11 +51,35 @@ venv\Scripts\python -m employee_monitor --help
 Writes `outputs/pipeline/out_<name>.mp4` (boxes, states, skeletons) and `outputs/pipeline/metrics_<name>.csv`
 (raw signals per person per frame), and prints seconds per state per tracker ID.
 
+## Live service (FastAPI)
+
+```powershell
+copy cameras.example.yaml cameras.yaml      # then put the real RTSP URLs in cameras.yaml (git-ignored)
+$env:MONITOR_API_KEY = "<a long random string>"
+venv\Scripts\uvicorn employee_monitor.service:app --host 127.0.0.1 --port 8000
+```
+
+Until the CCTV is connected, the `demo` camera plays `videos/worktime.mp4` in real time, looped; the RTSP
+placeholder shows `offline` and is retried every 5 s. A camera may override any `Config` field (e.g. `posture: false`).
+
+| Endpoint | |
+|---|---|
+| `GET /health` | service up, number of cameras |
+| `GET /cameras` | status of every camera (`online` / `offline` / `error`); source URLs are never returned |
+| `GET /cameras/{id}` | people in view now (id, state, box, signals) + seconds per state for every tracker ID |
+| `GET /cameras/{id}/snapshot.jpg` | latest annotated frame |
+| `GET /cameras/{id}/stream.mjpg` | annotated live view, open in a browser (`?key=...` when an API key is set) |
+
+Every request needs header `X-API-Key` when `MONITOR_API_KEY` is set (browsers: `?key=`). Interactive docs at `/docs`.
+Each camera loads its own models. Estimate (not yet measured with several live cameras): one i5-12400F handles
+about 2–3 cameras at 5 analysed frames/s.
+
 ## Layout
 
 | Path | |
 |---|---|
-| `employee_monitor/` | the library: `config` (all parameters), `pipeline` (`run()`), `posture`, `desk`, `state`, tracker yaml |
+| `employee_monitor/` | the library: `config` (all parameters), `pipeline` (`Monitor` per frame, `run()` per file), `service` (FastAPI), `posture`, `desk`, `state`, tracker yaml |
+| `cameras.example.yaml` | camera list template for the service |
 | `tools/tune.py` | replay a metrics CSV with other thresholds against labels, no model re-run |
 | `tools/export_openvino.py` | INT8 export of the detector |
 | `tests/` | logic tests: `venv\Scripts\python -m tests.test_logic` |
