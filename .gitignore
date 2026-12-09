@@ -5,6 +5,7 @@ __pycache__/
 # data and results (employee footage: never commit)
 videos/
 outputs/
+uploads/
 *.mp4
 *.csv
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,25 +8,83 @@
 </head>
 <body>
   <main class="page">
-    <div class="toolbar">
-      <select id="camera-select" aria-label="Chọn camera" hidden></select>
-      <button id="connect-button" type="button">Kết nối camera</button>
-      <span class="status" id="status">Chưa kết nối</span>
-    </div>
+    <header class="head">
+      <h1>Employee Monitor</h1>
+      <nav class="tabs" aria-label="Pages">
+        <button data-view="monitor" aria-current="page">Monitor</button>
+        <button data-view="settings">Settings</button>
+      </nav>
+      <span class="status" id="status" role="status">Loading…</span>
+    </header>
 
-    <div class="video">
-      <img id="stream" alt="Hình ảnh camera trực tiếp" hidden>
-      <div class="placeholder" id="placeholder">Bấm “Kết nối camera” để xem hình trực tiếp.</div>
+    <section class="card settings" id="view-settings" hidden>
+      <div class="row">
+        <label>Source <select id="settings-select"></select></label>
+        <label>Method <select id="settings-method"></select></label>
+        <span class="hint" id="settings-mode"></span>
+      </div>
+      <form id="settings-form" novalidate>
+        <div id="settings-fields"></div>
+        <p class="hint">Applying restarts the source (per-person totals start again). Changes last until the service
+          restarts; to keep them, copy them into <code>cameras.yaml</code>. Model files and the device are set only there.</p>
+        <div class="row">
+          <button class="primary" type="submit">Apply</button>
+          <button class="quiet" type="button" id="settings-reset">Reset to original</button>
+          <span class="hint" id="settings-msg" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <div id="view-monitor">
+
+    <section class="card controls">
+      <div class="tabs" role="tablist" aria-label="Video source">
+        <button role="tab" data-tab="cctv" aria-selected="true">CCTV camera</button>
+        <button role="tab" data-tab="upload" aria-selected="false">Upload video</button>
+        <button role="tab" data-tab="webcam" aria-selected="false">Webcam</button>
+      </div>
+
+      <div class="row" data-panel="cctv">
+        <label>Camera <select id="cctv-select"></select></label>
+      </div>
+
+      <div class="row" data-panel="upload" hidden>
+        <label class="file">Choose a video (.mp4 .avi .mkv .mov)
+          <input id="file-input" type="file" accept=".mp4,.avi,.mkv,.mov,video/*">
+        </label>
+        <label>Uploaded <select id="upload-select"></select></label>
+        <button id="upload-remove" class="quiet" type="button">Delete video</button>
+        <progress id="upload-progress" max="1" value="0" hidden></progress>
+      </div>
+
+      <div class="row" data-panel="webcam" hidden>
+        <label>Webcam index <input id="webcam-index" type="number" min="0" max="9" value="0"></label>
+        <button id="webcam-start" class="primary" type="button">Start webcam</button>
+        <button id="webcam-stop" class="quiet" type="button">Stop webcam</button>
+      </div>
+
+      <div class="row">
+        <label>Method <select id="mode-select"></select></label>
+        <span class="hint" id="mode-hint"></span>
+      </div>
+    </section>
+
+    <div class="video card">
+      <img id="stream" alt="Analysed live view" hidden>
+      <div class="placeholder" id="placeholder">Choose a video source.</div>
+    </div>
+    <p class="legend"><span class="dot ok"></span>Working <span class="dot bad"></span>Not working
+      <span class="dot unknown"></span>Unknown</p>
     </div>
   </main>
 
   <dialog id="key-dialog">
     <form method="dialog">
-      <p>Dịch vụ yêu cầu API key (<code>MONITOR_API_KEY</code>).</p>
-      <input id="key-input" type="password" autocomplete="off" placeholder="API key">
+      <p>The service requires an API key (<code>MONITOR_API_KEY</code>).</p>
+      <input id="key-input" type="password" autocomplete="off" placeholder="API key" aria-label="API key">
       <div class="dialog-actions">
-        <button value="cancel" class="quiet">Hủy</button>
-        <button value="save">Kết nối</button>
+        <button value="cancel" class="quiet">Cancel</button>
+        <button value="save" class="primary">Save</button>
       </div>
     </form>
   </dialog>

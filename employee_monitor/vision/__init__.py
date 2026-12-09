@@ -4,6 +4,7 @@
   posture   RTMPose keypoints -> sitting/standing (hip angle, else box height / torso length)
   desk      auto-detects monitors/laptops/keyboards and whether a person is next to one
   state     fuses the signals and keeps a per-person state over time (Track)
+  activity  optional WorkSight MViT clip classifier (working / phone / idle / sleeping / eating / walking)
   draw      boxes, states, skeletons on a frame
 """
 from .draw import draw_frame

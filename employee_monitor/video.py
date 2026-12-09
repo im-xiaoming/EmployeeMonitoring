@@ -24,7 +24,7 @@ def run(source, out_video="outputs/pipeline/out.mp4", out_csv="outputs/pipeline/
         Path(p).parent.mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(source)
     if not cap.isOpened():
-        raise FileNotFoundError(f"Khong mo duoc video: {source}")
+        raise FileNotFoundError(f"Cannot open video: {source}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 25
     w, h = int(cap.get(3)), int(cap.get(4))
     step = max(1, round(fps / cfg.process_fps)) if cfg.process_fps else 1

@@ -25,7 +25,7 @@ def main():
     for v in a.videos:
         cap = cv2.VideoCapture(v)
         if not cap.isOpened():
-            p.error(f"Khong mo duoc video: {v}")
+            p.error(f"Cannot open video: {v}")
         n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         for j in range(0, n, max(1, n // PER_VIDEO)):
             cap.set(cv2.CAP_PROP_POS_FRAMES, j)

@@ -4,7 +4,7 @@ working     = seated (at any desk), or standing STILL next to a monitor/laptop/k
 not working = standing / walking away from workstation equipment
 
 Modules:
-  config    Config: all parameters
+  config/   Config: all parameters, one file per settings group
   vision/   image-processing logic: Monitor (one frame -> people with state), posture, desk, state, draw
   video     run(): whole video file -> annotated video + CSV
   service/  FastAPI live service: one Monitor per camera from cameras.yaml

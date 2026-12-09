@@ -12,4 +12,4 @@ def require_key(request: Request):
     # header for API clients; ?key= because a browser <img>/MJPEG view cannot send headers
     given = request.headers.get("x-api-key") or request.query_params.get("key") or ""
     if not secrets.compare_digest(given, key):
-        raise HTTPException(401, "Sai hoac thieu API key")
+        raise HTTPException(401, "Wrong or missing API key")

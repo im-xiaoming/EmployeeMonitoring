@@ -90,6 +90,39 @@ def test_load_cameras():
         pass
 
 
+def test_presets():
+    from employee_monitor.service.camera import Camera
+    assert Camera("a", "x.mp4", Config(posture=False)).mode == "topdown"   # mode follows cameras.yaml settings
+    cam = Camera("a", "x.mp4", Config(posture=False), mode="worksight")
+    assert cam.cfg.activity and not cam.cfg.posture and not cam.base_cfg.activity
+    assert Camera("a", "x.mp4", Config(posture=False), mode="baseline").cfg.posture
+
+
+def test_config_validation():
+    from fastapi import HTTPException
+    from employee_monitor.service.api import EDITABLE, check_value
+    f = {x.name: x for x in EDITABLE}
+    assert "detector" not in f and "posture" not in f  # model paths / mode keys are not editable over HTTP
+    assert check_value(f["imgsz"], 1280) == 1280 and check_value(f["desk"], False) is False
+    assert check_value(f["activity_working"], "working, walking") == "working,walking"
+    for name, bad in [("activity_working", "working,party"), ("activity_working", ""), ("imgsz", 1000), ("kp_conf", 2), ("desk", 1), ("hold_sec", float("inf")), ("hold_sec", True)]:
+        try:
+            check_value(f[name], bad)
+            raise AssertionError(f"{name}={bad} accepted")
+        except HTTPException:
+            pass
+
+
+def test_drop_nested():
+    import numpy as np
+    from employee_monitor.vision.monitor import drop_nested
+    boxes = np.array([[0, 0, 100, 200], [40, 0, 100, 60], [300, 0, 400, 200], [350, 0, 450, 200]], float)
+    conf = np.array([0.9, 0.95, 0.8, 0.7])
+    # head box inside body box: the lower-confidence body box goes; side-by-side people (50% overlap) both stay
+    assert drop_nested(boxes, conf, 0.8).tolist() == [False, True, True, True]
+    assert drop_nested(boxes, conf, 0).all()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

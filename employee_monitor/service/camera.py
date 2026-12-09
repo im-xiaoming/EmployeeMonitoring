@@ -3,10 +3,12 @@ of stale frames), and a worker thread analyses that frame `process_fps` times pe
 import os
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
 
+from ..config import PRESETS
 from ..vision import draw_frame
 from ..vision import Monitor
 
@@ -22,15 +24,21 @@ def public(p):
     """Person dict for the API (rounded, JSON-friendly, no keypoints)."""
     r = lambda v: None if v is None else round(float(v), 2)
     return dict(id=p["id"], state=p["state"], box=p["box"], at_desk=p["at_desk"], hip=r(p["hip"]),
-                ratio=r(p["ratio"]), speed=r(p["speed"]))
+                ratio=r(p["ratio"]), speed=r(p["speed"]), activity=p.get("activity"), conf=r(p.get("conf")))
 
 
 class Camera:
     """Reads one source and analyses it in the background. A video file is played at its own fps and looped,
     which stands in for a live camera until the real CCTV is connected."""
 
-    def __init__(self, cam_id, source, cfg):
-        self.id, self.source, self.cfg = str(cam_id), str(source), cfg
+    def __init__(self, cam_id, source, cfg, kind="cctv", mode=None, name=None, orig_cfg=None):
+        """cfg: the camera's own settings; mode: a PRESETS name applied on top (default: what cfg already is);
+        orig_cfg: settings it started with (cameras.yaml / defaults), kept across restarts for 'Reset'."""
+        self.id, self.source, self.base_cfg = str(cam_id), str(source), cfg
+        self.orig_cfg = orig_cfg or cfg
+        self.mode = mode or ("worksight" if cfg.activity else "baseline" if cfg.posture else "topdown")
+        self.cfg = replace(cfg, **PRESETS[self.mode][1])
+        self.kind, self.name = kind, name or self.id   # kind: cctv | upload | webcam
         self.is_file = Path(self.source).suffix.lower() in VIDEO_EXT
         self.status = "starting"   # starting | online | offline | error
         self.error = None
@@ -44,8 +52,15 @@ class Camera:
         self.stop = threading.Event()
 
     def start(self):
-        threading.Thread(target=self._grab, daemon=True, name=f"grab-{self.id}").start()
-        threading.Thread(target=self._work, daemon=True, name=f"work-{self.id}").start()
+        self.threads = [threading.Thread(target=self._grab, daemon=True, name=f"grab-{self.id}"),
+                        threading.Thread(target=self._work, daemon=True, name=f"work-{self.id}")]
+        for th in self.threads:
+            th.start()
+
+    def close(self):
+        """Stop and wait until the source is released (a webcam can only be opened by one reader at a time)."""
+        self.stop.set()
+        self.threads[0].join(TIMEOUT_MS / 1000 + 1)
 
     def info(self):
         with self.lock:
@@ -53,7 +68,7 @@ class Camera:
             status, error = self.status, self.error
             if not self.is_file and status == "online" and age is not None and age > STALE_SEC:
                 status, error = "offline", f"no frame from the camera for {age:.0f} s"
-            return dict(id=self.id, status=status, error=error,
+            return dict(id=self.id, name=self.name, status=status, error=error, kind=self.kind, mode=self.mode,
                         source_type="file" if self.is_file else "stream",
                         last_frame_age=round(age, 1) if age is not None else None,
                         people=len(self.people))
@@ -80,11 +95,14 @@ class Camera:
         while not self.stop.is_set():
             if self.is_file:
                 cap = cv2.VideoCapture(self.source)
+            elif self.source.isdigit():  # local webcam index (DirectShow opens fast on Windows)
+                cap = cv2.VideoCapture(int(self.source), cv2.CAP_DSHOW if os.name == "nt" else cv2.CAP_ANY)
             else:  # bounded open and read: a camera that loses power or hangs makes read() fail instead of block
                 cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG, [
                     cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, TIMEOUT_MS, cv2.CAP_PROP_READ_TIMEOUT_MSEC, TIMEOUT_MS])
             if not cap.isOpened():
-                self._offline("cannot open the stream (camera off, wrong address or password)")
+                self._offline("cannot open the webcam (not connected or used by another app)" if self.source.isdigit()
+                              else "cannot open the stream (camera off, wrong address or password)")
                 cap.release()
                 self.stop.wait(RECONNECT_SEC)
                 continue

@@ -26,7 +26,7 @@ def main():
     out_csv = out_csv or f"outputs/pipeline/metrics_{stem}.csv"
     secs = run(source, out, out_csv, Config(**a))
 
-    print(f"\n{'ID':>4} {'working':>9} {'not work':>9} {'?':>6}  (giay)")
+    print(f"\n{'ID':>4} {'working':>9} {'not work':>9} {'?':>6}  (seconds)")
     for tid, s in sorted(secs.items()):
         if sum(s.values()) >= 1:  # skip junk tracks shorter than 1 s
             print(f"{tid:>4} {s.get('working', 0):>9.1f} {s.get('not working', 0):>9.1f} {s.get('?', 0):>6.1f}")

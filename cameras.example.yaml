@@ -1,6 +1,6 @@
 # Camera list for the live service (employee_monitor/service.py).
 # Copy to cameras.yaml (git-ignored: it holds camera passwords) and edit.
-# Each camera: id, source, then any Config field to override for that camera (see employee_monitor/config.py).
+# Each camera: id, source, then any Config field to override for that camera (see employee_monitor/config/).
 
 cameras:
   # TODO: real CCTV. Typical RTSP URLs (use the camera's sub-stream, 720p is enough):
